@@ -749,8 +749,8 @@ mod tests {
 
     use rcgen::{
         BasicConstraints, CertificateParams, CertificateRevocationListParams, CustomExtension,
-        DnType, IsCa, Issuer, KeyIdMethod, KeyPair, KeyUsagePurpose, RevokedCertParams,
-        SerialNumber, date_time_ymd,
+        DnType, IsCa, Issuer, KeyIdMethod, KeyPair, KeyUsagePurpose, PKCS_ECDSA_P256_SHA256,
+        RevokedCertParams, SerialNumber, date_time_ymd,
     };
 
     fn prod1_collateral() -> serde_json::Value {
@@ -900,7 +900,7 @@ mod tests {
     // anchor that would otherwise reject any non-Intel chain first.
 
     fn test_cert_der(is_ca: IsCa, key_usages: Vec<KeyUsagePurpose>) -> Vec<u8> {
-        let key = KeyPair::generate().expect("P-256 key");
+        let key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).expect("P-256 key");
         let mut params = CertificateParams::new(Vec::<String>::new()).expect("params");
         params
             .distinguished_name
@@ -970,7 +970,7 @@ mod tests {
     // A CA, a leaf it issued (leaf issuer DN == CA subject DN), and a CA-signed
     // CRL revoking `revoked_serial`, all generated fresh per test.
     fn fake_ca_leaf_and_crl(revoked_serial: &[u8]) -> (Vec<u8>, Vec<u8>, String) {
-        let ca_key = KeyPair::generate().expect("CA key");
+        let ca_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).expect("CA key");
         let mut ca_params = CertificateParams::new(Vec::<String>::new()).expect("CA params");
         ca_params
             .distinguished_name
@@ -984,7 +984,7 @@ mod tests {
             .to_vec();
         let issuer = Issuer::new(ca_params, ca_key);
 
-        let leaf_key = KeyPair::generate().expect("leaf key");
+        let leaf_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).expect("leaf key");
         let mut leaf_params = CertificateParams::new(Vec::<String>::new()).expect("leaf params");
         leaf_params
             .distinguished_name
@@ -1250,7 +1250,7 @@ mod tests {
                 .to_vec()
         };
 
-        let ca_key = KeyPair::generate().expect("ca key");
+        let ca_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).expect("ca key");
         let mut ca = CertificateParams::new(Vec::<String>::new()).expect("ca params");
         match issuer_cn {
             Some(cn) => ca.distinguished_name.push(DnType::CommonName, cn),
@@ -1262,7 +1262,7 @@ mod tests {
         ca.key_usages = vec![KeyUsagePurpose::KeyCertSign];
         let issuer = Issuer::new(ca, ca_key);
 
-        let leaf_key = KeyPair::generate().expect("leaf key");
+        let leaf_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).expect("leaf key");
         let mut leaf = CertificateParams::new(Vec::<String>::new()).expect("leaf params");
         leaf.distinguished_name
             .push(DnType::CommonName, "synthetic PCK leaf");

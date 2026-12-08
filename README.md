@@ -131,6 +131,10 @@ Every PR runs: format check, clippy, tests, the differ (QVL installed from
 Intel's apt repo), mutation testing (0-missed gate), and a fuzz smoke pass
 (30s per target).
 
+The differ also runs on a weekly schedule. Its QVL version is not pinned, so a
+new Intel release is tested even when no PR is open; the job prints the
+installed package versions.
+
 ## Depending on the crate
 
 `dcap-verify` is consumed as an ordinary Cargo dependency (e.g. a git

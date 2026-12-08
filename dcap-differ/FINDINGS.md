@@ -1,11 +1,19 @@
 # dcap-differ — differential findings vs Intel QVL
 
-Oracle: Intel `libsgx_dcap_quoteverify.so.1.13.103.0` (QVL 1.13, host-side, no
-enclave) via the pinned `intel-tee-quote-verification-rs = "0.3.0"`. Subject:
-`dcap_verify::verify_remote_attestation`. Both verifiers are fed byte-identical
-inputs; the quote's own MRENCLAVE is pinned so dcap-verify's measurement gate
-never fires and cannot mask a core difference. Collateral is supplied explicitly
-(no PCCS fetch).
+Oracle: Intel QVL (host-side, no enclave) from the `libsgx-dcap-quote-verify`
+package 1.28.100.1 (DCAP 1.28), called through
+`intel-tee-quote-verification-rs` 0.4.2. Only the package version identifies
+the oracle. Its library file, `libsgx_dcap_quoteverify.so.1.13.103.0` ("QVL
+1.13" below), keeps that name across DCAP 1.26, 1.27, and 1.28, and the crate
+generates its bindings from the installed headers at build time. The findings
+were first recorded in 2026-07 against an earlier release (package version not
+recorded; crate 0.3.0); every leg was re-run CLEAN against the versions above
+on 2026-12-07.
+
+Subject: `dcap_verify::verify_remote_attestation`. Both verifiers are fed
+byte-identical inputs; the quote's own MRENCLAVE is pinned so dcap-verify's
+measurement gate never fires and cannot mask a core difference. Collateral is
+supplied explicitly (no PCCS fetch).
 
 > **Status (2026-07-09, post-hardening re-run).** The revised spec reclassified
 > F3 and F5 from tolerated divergences to required Intel-matching behavior, and
