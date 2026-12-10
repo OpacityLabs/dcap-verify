@@ -2,7 +2,10 @@ min_version = "2026.12.6"
 
 [tools]
 bun = "1.4.5"
-rust = "1.100"
+rust = { version = "1.100", profile = "default", components = [
+  "rustfmt",
+  "clippy",
+] }
 "cargo:cargo-mutants" = "latest"
 "cargo:cargo-fuzz" = "latest"
 
