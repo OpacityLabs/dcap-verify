@@ -203,6 +203,10 @@ consumed, because it links Intel's C library — which pure-Rust consumers
   (DEBUG rejection, format gates, hard expiry).
 - Wired into CI in this repo (the differ job installs the host QVL library
   from Intel's apt repo); needs the host QVL library + libclang, Linux/x86_64.
+  The QVL version is deliberately unpinned, so a behavior change in a new
+  Intel release surfaces as a deviation. The job prints the installed package
+  versions and also runs on a weekly schedule, so that drift shows without a
+  PR and can be attributed to the oracle.
 
 ## signal-differ
 
