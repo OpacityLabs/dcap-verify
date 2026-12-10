@@ -1,8 +1,8 @@
-min_version = "2026.6.13"
+min_version = "2026.12.6"
 
 [tools]
-bun = "latest"
-rust = "stable"
+bun = "1.4.5"
+rust = "1.100"
 "cargo:cargo-mutants" = "latest"
 "cargo:cargo-fuzz" = "latest"
 

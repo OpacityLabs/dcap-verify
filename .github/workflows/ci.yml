@@ -19,7 +19,7 @@ jobs:
       - uses: jdx/mise-action@v4
         with:
           experimental: true
-          version: 2026.6.13
+          version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
       # dcap-differ and dcap-verify/fuzz are workspace-excluded, so --all
       # misses them; fmt needs no deps, so check them here. Their clippy runs
@@ -56,7 +56,7 @@ jobs:
       - uses: jdx/mise-action@v4
         with:
           experimental: true
-          version: 2026.6.13
+          version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: dcap-differ
@@ -81,7 +81,7 @@ jobs:
       - uses: jdx/mise-action@v4
         with:
           experimental: true
-          version: 2026.6.13
+          version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
       - uses: taiki-e/install-action@v2
         with:
@@ -106,7 +106,7 @@ jobs:
       - uses: jdx/mise-action@v4
         with:
           experimental: true
-          version: 2026.6.13
+          version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: dcap-verify/fuzz
