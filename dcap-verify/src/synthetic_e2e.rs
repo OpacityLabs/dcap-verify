@@ -17,7 +17,8 @@ use p256::ecdsa::{Signature, SigningKey};
 use p256::pkcs8::DecodePrivateKey;
 use rcgen::{
     BasicConstraints, CertificateParams, CertificateRevocationListParams, DnType, IsCa, Issuer,
-    KeyIdMethod, KeyPair, KeyUsagePurpose, RevokedCertParams, SerialNumber, date_time_ymd,
+    KeyIdMethod, KeyPair, KeyUsagePurpose, PKCS_ECDSA_P256_SHA256, RevokedCertParams, SerialNumber,
+    date_time_ymd,
 };
 use x509_parser::prelude::{FromDer, X509Certificate};
 
@@ -100,7 +101,7 @@ fn splice_cert_data(orig: &[u8], chain: &str) -> Vec<u8> {
 }
 
 fn build_pki() -> TestPki {
-    let root_key = KeyPair::generate().expect("root key");
+    let root_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).expect("root key");
     let root_params = ca_params("dcap-verify synthetic Root CA");
     let root_der = root_params
         .self_signed(&root_key)
@@ -117,7 +118,7 @@ fn build_pki() -> TestPki {
         .try_into()
         .expect("uncompressed P-256 point");
 
-    let pck_ca_key = KeyPair::generate().expect("PCK CA key");
+    let pck_ca_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).expect("PCK CA key");
     let pck_ca_params = ca_params("dcap-verify synthetic PCK CA");
     let pck_ca_der = pck_ca_params
         .signed_by(&pck_ca_key, &root_issuer)
@@ -126,7 +127,7 @@ fn build_pki() -> TestPki {
         .to_vec();
     let pck_ca_issuer = Issuer::new(pck_ca_params, pck_ca_key);
 
-    let pck_leaf_key = KeyPair::generate().expect("PCK leaf key");
+    let pck_leaf_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).expect("PCK leaf key");
     let mut pck_leaf_params = CertificateParams::new(Vec::<String>::new()).expect("leaf params");
     pck_leaf_params
         .distinguished_name
@@ -138,7 +139,7 @@ fn build_pki() -> TestPki {
         .der()
         .to_vec();
 
-    let tcb_key = KeyPair::generate().expect("TCB signing key");
+    let tcb_key = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).expect("TCB signing key");
     let mut tcb_params = CertificateParams::new(Vec::<String>::new()).expect("tcb params");
     tcb_params
         .distinguished_name
