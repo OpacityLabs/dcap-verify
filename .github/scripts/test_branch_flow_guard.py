@@ -163,6 +163,11 @@ def test_template_is_not_a_change_record():
     checked = template.replace("- [ ]", "- [x]")
     assert guard.check_first_hop("main", "nolinear/update", checked, "secret", lookup) == 1
     assert guard.check_first_hop("main", "nolinear/update", "<!-- fill this in -->\n", "secret", lookup) == 1
+    plus = "+ [ ] I authored this change"
+    numbered = "1. [ ] I authored this change"
+    assert guard.check_first_hop("main", "nolinear/update", plus, "secret", lookup) == 1
+    assert guard.check_first_hop("main", "nolinear/update", numbered, "secret", lookup) == 1
+    assert guard.check_first_hop("main", "nolinear/update", plus + "\n\nShipped the checkbox fix.", "secret", lookup) == 0
     described = template + "\n\nThe guard now ignores the template checkbox."
     assert guard.check_first_hop("main", "nolinear/update", described, "secret", lookup) == 0
     assert calls == []
