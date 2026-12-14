@@ -1,17 +1,24 @@
 name: Branch flow guard
-# Enforces dev -> staging -> main, and checks the change record on the first hop.
+# This repository has one branch, main. Feature branches open reviewed pull
+# requests directly into main, so main is the first hop.
 #
-#   * PRs into main must originate from staging
-#   * PRs into staging must originate from dev
-#   * PRs into dev must name a real Linear issue, use nolinear/<reason> with a
+#   * The branch must name a real Linear issue, use nolinear/<reason> with a
 #     pull request description, or come from Dependabot
+#   * An image-updater pull request (author opacity-image-updater[bot], branch
+#     image-updater-argo-cd-*) needs no Linear issue
+#   * An allowlist updater pull request (author opacitybot, branch allowlist/*)
+#     needs no Linear issue
+#
+# There is no dev or staging branch in use. A pull request into staging is
+# refused. staging-test never runs. The repository variable REQUIRE_STAGING_TEST
+# stays unset.
 #
 # The GitHub Linear app only links a branch. LINEAR_API_KEY is what lets this
 # job ask Linear whether that issue exists. A missing secret fails closed.
 # The value is the key itself. Linear personal API keys are not Bearer tokens.
 #
-# A back-merge (main into dev, main into staging, staging into dev) needs no
-# ticket. The pull request that landed the change already carried one.
+# A back-merge needs no ticket. The pull request that landed the change
+# already carried one.
 #
 # staging-test runs only when the head branch is staging and the repository
 # variable REQUIRE_STAGING_TEST is true. A skipped job satisfies a required
@@ -27,11 +34,11 @@ name: Branch flow guard
 # the record. Both jobs read the pull request from the GitHub API before
 # choosing a rule: base branch, head branch, head SHA, author, and description.
 # The author fills the staging record in the description. This check only
-# reads it. Open the promotion with ?template=to-main.md to get the fields.
+# reads it.
 #
 # The org ruleset Branch Flow Guard Status Check decides which jobs are
-# required. This file has to be on the default branch of every release-pipeline
-# repo before that ruleset includes dev or staging-test.
+# required. This file has to be on the default branch before that ruleset
+# includes the repository.
 #
 # Emergency: a repo admin may temporarily make the check non-required.
 on:
@@ -40,7 +47,6 @@ on:
     branches:
       - main
       - staging
-      - dev
 
 permissions:
   contents: read
@@ -57,10 +63,10 @@ jobs:
           ref: ${{ github.event.repository.default_branch }}
           sparse-checkout: .github/scripts
           persist-credentials: false
-      - name: Enforce dev -> staging -> main
+      - name: Enforce the change record on main
         env:
           MODE: guard
-          FLOW: three
+          FLOW: main
           LINEAR_API_KEY: ${{ secrets.LINEAR_API_KEY }}
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}

@@ -61,6 +61,9 @@ FLOWS = {
     "three": ("dev", "staging", "main"),
     "two": ("staging", "main"),
     "zorya": ("main",),
+    # Repositories with no dev or staging. Every pull request into main is the
+    # first hop, so it carries the Linear change record.
+    "main": ("main",),
 }
 
 RETRIES = 3
@@ -188,6 +191,14 @@ def linear_lookup(api_key, team, number):
 
 
 DEPENDABOT_AUTHORS = ("dependabot[bot]", "dependabot-preview[bot]")
+# The Argo CD image updater opens one pull request per bumped image. The
+# author is the app, so a person cannot take this path by naming a branch.
+IMAGE_UPDATER_AUTHORS = ("opacity-image-updater[bot]",)
+# The tee-proxy allowlist cronjob opens pull requests as the opacitybot user
+# account (no [bot] suffix) from allowlist/<app>, for example
+# allowlist/verifier-prod. Both checks are required: the branch name alone is
+# not the exemption, and opacitybot still needs a ticket on any other branch.
+ALLOWLIST_UPDATER_AUTHORS = ("opacitybot",)
 
 
 def check_first_hop(base, head, body, api_key, lookup, author="", branch_lookup=None):
@@ -199,6 +210,14 @@ def check_first_hop(base, head, body, api_key, lookup, author="", branch_lookup=
         if author in DEPENDABOT_AUTHORS:
             print(f"OK: Dependabot pull request from '{head}' needs no Linear issue.")
             return 0
+
+    if head.startswith("image-updater-argo-cd-") and author in IMAGE_UPDATER_AUTHORS:
+        print(f"OK: image update from '{head}' needs no Linear issue.")
+        return 0
+
+    if head.startswith("allowlist/") and author in ALLOWLIST_UPDATER_AUTHORS:
+        print(f"OK: allowlist update from '{head}' needs no Linear issue.")
+        return 0
 
     lowered = head.lower()
     if lowered == "nolinear" or lowered.startswith("nolinear/"):
@@ -284,6 +303,12 @@ def enforce(flow, base, head, body, api_key, lookup=linear_lookup, author="", sa
     if base not in order:
         if flow == "zorya":
             print(f"::error::Zorya deploys only from main; PR base was '{base}'.", file=sys.stderr)
+            return 1
+        if len(order) == 1:
+            print(
+                f"::error::Pull requests are only accepted into '{order[0]}'; PR base was '{base}'.",
+                file=sys.stderr,
+            )
             return 1
         print(f"No branch-flow rule for base '{base}'; skipping.")
         return 0
