@@ -301,9 +301,9 @@ reachable via PCS (eval numbers 19–21, early + standard tracks).
 
 ## CI note
 
-The tool is a standalone workspace-excluded binary (`exclude` in the root
-`Cargo.toml`; own `[workspace]` stanza) and is not a dependency of any shipped
-crate, so mobile/default builds never link the C library. It could run in the
+The tool is a standalone binary: a workspace member that is not a default
+member (`default-members` in the root `Cargo.toml`) and is not a dependency of
+any shipped crate, so mobile/default builds never link the C library. It could run in the
 non-SGX CI leg that already has `libsgx_dcap_quoteverify.so.1` installed: it needs
 no enclave (host-side QVL, `qve_report_info = None`) and no network for the sweep
 (`dcap-differ sweep`) or the fixtures (`dcap-differ fixtures`) legs. Only the

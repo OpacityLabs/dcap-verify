@@ -3,11 +3,12 @@ import { $ } from "bun";
 type ShellPromise = ReturnType<typeof $>;
 
 // Differential-tester harness for dcap-verify vs Intel QVL. See
-// dcap-differ/FINDINGS.md. The crate is excluded from the workspace and needs
-// libsgx_dcap_quoteverify.so.1 (host-side, no enclave). Not a mobile/default dep.
+// dcap-differ/FINDINGS.md. The crate is a workspace member but not a default
+// member, and needs libsgx_dcap_quoteverify.so.1 (host-side, no enclave). Not a
+// mobile/default dep.
 
 const MANIFEST = "dcap-differ/Cargo.toml";
-const BIN = "dcap-differ/target/release/dcap-differ";
+const BIN = "target/release/dcap-differ";
 const SEED = "0xDCAF00000011";
 
 // Recorded dangerous-polarity findings (FINDINGS.md), passed to every leg via

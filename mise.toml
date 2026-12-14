@@ -15,9 +15,11 @@ experimental = true
 
 [tasks]
 test = "cargo test"
-lint = "cargo clippy --workspace --no-deps --all-targets -- -D warnings"
+lint = "cargo clippy --workspace --exclude dcap-differ --no-deps --all-targets -- -D warnings"
+lint-differ = "cargo clippy -p dcap-differ --no-deps --all-targets -- -D warnings"
 format = "cargo fmt --all"
-fix = "cargo clippy --workspace --no-deps --all-targets --fix --allow-dirty --allow-staged && cargo fmt --all"
+fix = "cargo clippy --workspace --exclude dcap-differ --no-deps --all-targets --fix --allow-dirty --allow-staged && cargo fmt --all"
+fix-differ = "cargo clippy -p dcap-differ --no-deps --all-targets --fix --allow-dirty --allow-staged && cargo fmt -p dcap-differ"
 test-dcap-differ = "bun ./scripts/test-dcap-differ.mts"
 mutants = "bun ./scripts/mutants.mts"
 

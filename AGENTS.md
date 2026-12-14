@@ -22,7 +22,9 @@ or the differ.
   mutant is a security check that can be deleted without a test failing.
   Timeout-class mutants count as caught.
 - `mise fuzz-dcap` — fuzz targets (nightly + cargo-fuzz).
-- After changes run `mise fix` (clippy --fix + fmt). CI enforces
+- After changes run `mise fix` (clippy --fix + fmt). `mise lint` and
+  `mise fix` skip `dcap-differ`; after changing it run `mise fix-differ`
+  (needs the host QVL library + libclang). CI enforces
   `cargo fmt --check`, clippy `-D warnings`, tests, differ, mutants, and a
   fuzz smoke.
 

@@ -21,5 +21,5 @@ thiserror = { workspace = true }
 x509-parser = { workspace = true }
 
 [dev-dependencies]
-proptest = "1.9"
+proptest = { workspace = true }
 rcgen = { workspace = true }

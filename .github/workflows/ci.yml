@@ -21,14 +21,10 @@ jobs:
           experimental: true
           version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
-      # dcap-differ and dcap-verify/fuzz are workspace-excluded, so --all
-      # misses them; fmt needs no deps, so check them here. Their clippy runs
-      # where their deps exist (differ job; fuzz builds only under cargo-fuzz).
       - name: Format
-        run: |
-          cargo fmt --all -- --check
-          cargo fmt --manifest-path dcap-differ/Cargo.toml -- --check
-          cargo fmt --manifest-path dcap-verify/fuzz/Cargo.toml -- --check
+        run: cargo fmt --all -- --check
+      # dcap-differ builds only where the Intel QVL headers and libclang exist,
+      # so `mise lint` excludes it; its clippy runs in the differ job.
       - name: Clippy
         run: mise lint
       - name: Tests
@@ -58,10 +54,8 @@ jobs:
           experimental: true
           version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: dcap-differ
       - name: Clippy (dcap-differ)
-        run: cargo clippy --manifest-path dcap-differ/Cargo.toml --no-deps --all-targets -- -D warnings
+        run: mise lint-differ
       - name: Differential test vs Intel QVL
         run: mise test-dcap-differ
       - name: Upload differ reports
@@ -108,8 +102,6 @@ jobs:
           experimental: true
           version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: dcap-verify/fuzz
       - name: Install nightly toolchain
         run: rustup toolchain install nightly --profile minimal
       - uses: taiki-e/install-action@v2
@@ -126,5 +118,5 @@ jobs:
           name: fuzz-failures
           if-no-files-found: ignore
           path: |
-            dcap-verify/fuzz/target/*.failure.log
+            target/*.failure.log
             dcap-verify/fuzz/artifacts/

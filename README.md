@@ -7,9 +7,10 @@ is designed to run inside a mobile TLS handshake.
 
 | Path | What it is |
 |---|---|
-| `dcap-verify/` | the verifier crate — the only workspace member, and the unit consumers depend on |
+| `dcap-verify/` | the verifier crate — the default workspace member, and the unit consumers depend on |
+| `dcap-verify/fuzz/` | cargo-fuzz targets — a workspace member that plain `cargo build` / `cargo test` skip (not a default member) |
 | `fixtures/` | ground-truth oracle corpus shared by the tests, the fuzz targets, and the differ — see `fixtures/README.md` |
-| `dcap-differ/` | differential-testing harness, dcap-verify vs Intel QVL — workspace-excluded because it links Intel's C library; see `dcap-differ/FINDINGS.md` |
+| `dcap-differ/` | differential-testing harness, dcap-verify vs Intel QVL — a workspace member that plain `cargo build` / `cargo test` skip (not a default member) because it links Intel's C library; see `dcap-differ/FINDINGS.md` |
 
 ## API
 
