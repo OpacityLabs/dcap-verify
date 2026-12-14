@@ -163,6 +163,8 @@ def test_template_is_not_a_change_record():
     checked = template.replace("- [ ]", "- [x]")
     assert guard.check_first_hop("main", "nolinear/update", checked, "secret", lookup) == 1
     assert guard.check_first_hop("main", "nolinear/update", "<!-- fill this in -->\n", "secret", lookup) == 1
+    assert guard.check_first_hop("main", "nolinear/docs", "<!-- fill this in", "secret", lookup) == 1
+    assert guard.check_first_hop("main", "nolinear/docs", "<!-- fill this in\nstill hidden", "secret", lookup) == 1
     plus = "+ [ ] I authored this change"
     numbered = "1. [ ] I authored this change"
     assert guard.check_first_hop("main", "nolinear/update", plus, "secret", lookup) == 1
