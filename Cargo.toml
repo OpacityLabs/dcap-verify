@@ -1,15 +1,16 @@
 [workspace]
 resolver = "3"
-members = ["dcap-verify", "dcap-verify/fuzz"]
+members = ["dcap-verify", "dcap-verify/fuzz", "dcap-differ"]
 default-members = ["dcap-verify"]
-exclude = ["dcap-differ"]
 
 [workspace.dependencies]
 chrono = { version = "0.4.44", features = ["serde"] }
 hex = { version = "0.4.3", features = ["alloc", "serde"] }
+intel-tee-quote-verification-rs = "0.4.2"
 libfuzzer-sys = "0.4.13"
 p256 = "0.14.0"
 pem = "4.0.0"
+proptest = "1.9"
 rcgen = "0.14.12"
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.157", features = ["raw_value", "preserve_order"] }

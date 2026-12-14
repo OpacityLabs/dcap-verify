@@ -21,13 +21,10 @@ jobs:
           experimental: true
           version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
-      # dcap-differ is workspace-excluded, so --all misses it; fmt needs no
-      # deps, so check it here. Its clippy runs where its deps exist (differ
-      # job).
       - name: Format
-        run: |
-          cargo fmt --all -- --check
-          cargo fmt --manifest-path dcap-differ/Cargo.toml -- --check
+        run: cargo fmt --all -- --check
+      # dcap-differ builds only where the Intel QVL headers and libclang exist,
+      # so `mise lint` excludes it; its clippy runs in the differ job.
       - name: Clippy
         run: mise lint
       - name: Tests
@@ -57,10 +54,8 @@ jobs:
           experimental: true
           version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: dcap-differ
       - name: Clippy (dcap-differ)
-        run: cargo clippy --manifest-path dcap-differ/Cargo.toml --no-deps --all-targets -- -D warnings
+        run: mise lint-differ
       - name: Differential test vs Intel QVL
         run: mise test-dcap-differ
       - name: Upload differ reports

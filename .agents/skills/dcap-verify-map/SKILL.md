@@ -172,9 +172,11 @@ exclude `corpus/`, `coverage/`, `artifacts/` when listing the crate.
 Differential harness: byte-identical quote+collateral+time into
 `dcap_verify::verify_remote_attestation` (under catch_unwind) and Intel QVL
 (`tee_verify_quote` via the host `libsgx_dcap_quoteverify.so.1`), then
-classify. Excluded from the repo workspace and never part of the crate as
-consumed, because it links Intel's C library — which pure-Rust consumers
-(e.g. mobile builds) must never link.
+classify. A member of the repo workspace but not a default member, and never
+a dependency of the crate as consumed, because it links Intel's C library —
+which pure-Rust consumers (e.g. mobile builds) must never link. Plain
+`cargo build` / `cargo test`, `mise lint` and `mise fix` skip it; lint it
+with `mise lint-differ` / `mise fix-differ` where the QVL headers exist.
 
 - **Exit-code contract** (durable, per binary invocation): 0 = CLEAN, 10 =
   REVIEW (an *unrecorded* dcap-accepts-where-QVL-rejects divergence, or a
