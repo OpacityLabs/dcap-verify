@@ -156,6 +156,51 @@ def test_fork_branches_are_not_protected_branches():
     assert guard.enforce("three", "main", "staging", "", "", lookup, same_repo=True) == 0
 
 
+def test_template_is_not_a_change_record():
+    lookup, calls = fake_lookup(set())
+    template = "- [ ] The description, docs, and comments are written by a human, not by an LLM."
+    assert guard.check_first_hop("main", "nolinear/update", template, "secret", lookup) == 1
+    checked = template.replace("- [ ]", "- [x]")
+    assert guard.check_first_hop("main", "nolinear/update", checked, "secret", lookup) == 1
+    assert guard.check_first_hop("main", "nolinear/update", "<!-- fill this in -->\n", "secret", lookup) == 1
+    assert guard.check_first_hop("main", "nolinear/docs", "<!-- fill this in", "secret", lookup) == 1
+    assert guard.check_first_hop("main", "nolinear/docs", "<!-- fill this in\nstill hidden", "secret", lookup) == 1
+    plus = "+ [ ] I authored this change"
+    numbered = "1. [ ] I authored this change"
+    assert guard.check_first_hop("main", "nolinear/update", plus, "secret", lookup) == 1
+    assert guard.check_first_hop("main", "nolinear/update", numbered, "secret", lookup) == 1
+    assert guard.check_first_hop("main", "nolinear/update", plus + "\n\nShipped the checkbox fix.", "secret", lookup) == 0
+    described = template + "\n\nThe guard now ignores the template checkbox."
+    assert guard.check_first_hop("main", "nolinear/update", described, "secret", lookup) == 0
+    assert calls == []
+
+
+def test_main_flow_rejects_other_bases():
+    lookup, calls = fake_lookup({("ENG", "149")})
+    assert guard.enforce("main", "main", "nolinear/docs", "a real change", "secret", lookup) == 0
+    assert guard.enforce("main", "main", "adrianp/ENG-149-title", "", "secret", lookup) == 0
+    assert guard.enforce("main", "main", "wip", "", "secret", lookup) == 1
+    # dev and staging are not promotion targets. A ticketless hop into either fails.
+    assert guard.enforce("main", "dev", "nolinear/docs", "a real change", "secret", lookup) == 1
+    assert guard.enforce("main", "staging", "dev", "", "", lookup) == 1
+    assert guard.enforce("main", "main", "staging", "", "", lookup) == 1
+    assert guard.enforce("main", "main", "dev", "", "", lookup) == 1
+    assert calls == [("secret", "ENG", "149")]
+
+
+def test_automation_exemptions_need_author_and_prefix():
+    lookup, calls = fake_lookup(set())
+    image = "opacity-image-updater[bot]"
+    bot = "opacitybot"
+    assert guard.check_first_hop("main", "image-updater-argo-cd-mobile-api", "", "", lookup, image) == 0
+    assert guard.check_first_hop("main", "image-updater-argo-cd-mobile-api", "", "", lookup, "dijar") == 1
+    assert guard.check_first_hop("main", "some-other-branch", "", "", lookup, image) == 1
+    assert guard.check_first_hop("main", "allowlist/verifier-prod", "", "", lookup, bot) == 0
+    assert guard.check_first_hop("main", "allowlist/verifier-prod", "", "", lookup, "dijar") == 1
+    assert guard.check_first_hop("main", "some-other-branch", "", "", lookup, bot) == 1
+    assert calls == []
+
+
 def test_dependabot_author_from_api():
     lookup, calls = fake_lookup(set())
     assert guard.enforce("three", "dev", "dependabot/pip/requests-2.32.0", "", "", lookup, "dependabot[bot]") == 0
@@ -547,6 +592,9 @@ ALL = [
     test_flows_do_not_call_linear_on_later_hops,
     test_back_merges_need_no_ticket,
     test_fork_branches_are_not_protected_branches,
+    test_template_is_not_a_change_record,
+    test_main_flow_rejects_other_bases,
+    test_automation_exemptions_need_author_and_prefix,
     test_dependabot_author_from_api,
     test_staging_attestation,
     test_staging_record_formatting_variants,
