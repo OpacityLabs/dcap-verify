@@ -8,9 +8,9 @@ edition = "2024"
 cargo-fuzz = true
 
 [dependencies]
-libfuzzer-sys = "0.4"
-serde_json = "1.0.151"
-hex = "0.4"
+libfuzzer-sys = { workspace = true }
+serde_json = { workspace = true }
+hex = { workspace = true }
 dcap-verify = { path = ".." }
 
 [[bin]]
@@ -40,6 +40,3 @@ path = "fuzz_targets/verify_collateral.rs"
 test = false
 doc = false
 bench = false
-
-[workspace]
-members = ["."]

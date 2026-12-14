@@ -8,7 +8,3 @@ updates:
     directory: "/dcap-differ"
     schedule:
       interval: "daily"
-  - package-ecosystem: "cargo"
-    directory: "/dcap-verify/fuzz"
-    schedule:
-      interval: "daily"

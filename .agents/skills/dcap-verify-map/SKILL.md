@@ -158,8 +158,10 @@ backdoor but never compiles into dependents). The suite set grows; list
 | differential vs Intel QVL | `mise test-dcap-differ` |
 | regenerate derived fixtures | `python3 fixtures/tools/derive_fixtures.py` |
 
-Fuzzing: `fuzz/` is its own cargo workspace (excluded from the repo
-workspace; needs nightly + cargo-fuzz). Targets include `quote_parse`,
+Fuzzing: `fuzz/` is a member of the repo workspace but not a default member,
+so plain `cargo build` / `cargo test` skip it while `--workspace` commands
+(clippy, fmt) cover it; running it needs nightly + cargo-fuzz, and its build
+output lands in the repo-root `target/`. Targets include `quote_parse`,
 `collateral_parse`, `verify_quote` (fuzzed quote, fixed prod collateral),
 `verify_collateral` (inverse) — enumerate with `cargo +nightly fuzz list`.
 Corpora accumulate locally under `fuzz/corpus/` (gitignored, not committed) —

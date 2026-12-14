@@ -21,14 +21,13 @@ jobs:
           experimental: true
           version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
-      # dcap-differ and dcap-verify/fuzz are workspace-excluded, so --all
-      # misses them; fmt needs no deps, so check them here. Their clippy runs
-      # where their deps exist (differ job; fuzz builds only under cargo-fuzz).
+      # dcap-differ is workspace-excluded, so --all misses it; fmt needs no
+      # deps, so check it here. Its clippy runs where its deps exist (differ
+      # job).
       - name: Format
         run: |
           cargo fmt --all -- --check
           cargo fmt --manifest-path dcap-differ/Cargo.toml -- --check
-          cargo fmt --manifest-path dcap-verify/fuzz/Cargo.toml -- --check
       - name: Clippy
         run: mise lint
       - name: Tests
@@ -108,8 +107,6 @@ jobs:
           experimental: true
           version: 2026.12.6
       - uses: Swatinem/rust-cache@v2
-        with:
-          workspaces: dcap-verify/fuzz
       - name: Install nightly toolchain
         run: rustup toolchain install nightly --profile minimal
       - uses: taiki-e/install-action@v2
@@ -126,5 +123,5 @@ jobs:
           name: fuzz-failures
           if-no-files-found: ignore
           path: |
-            dcap-verify/fuzz/target/*.failure.log
+            target/*.failure.log
             dcap-verify/fuzz/artifacts/

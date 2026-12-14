@@ -62,7 +62,7 @@ for (const target of targets) {
     );
   } else {
     failures += 1;
-    const logPath = `${FUZZ_DIR}/fuzz/target/${target}.failure.log`;
+    const logPath = `target/${target}.failure.log`;
     await Bun.write(logPath, log);
     const why =
       log.match(/SUMMARY: libFuzzer: (.+)/)?.[1]?.trim() ??
